@@ -41,7 +41,8 @@ const wa = whatsappUrl();
   </div>
 
   <div class="wrap legal">
-    © {new Date().getFullYear()} {site.razonSocial} · RUT {site.rut} · {site.ubicacion}
+    <span>© {new Date().getFullYear()} {site.razonSocial} · RUT {site.rut} · {site.ubicacion}</span>
+    <a class="portal" href={site.portalUrl} rel="nofollow">Acceso personal</a>
   </div>
 </footer>
 
@@ -99,7 +100,13 @@ const wa = whatsappUrl();
     padding-block: 1rem;
     font-size: 0.85rem;
     color: rgba(255, 255, 255, 0.6);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4rem 1.5rem;
   }
+  .legal .portal { color: rgba(255, 255, 255, 0.6); }
+  .legal .portal:hover { color: #fff; }
   @media (max-width: 800px) {
     .cols { grid-template-columns: 1fr; gap: 1.6rem; }
     nav ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }

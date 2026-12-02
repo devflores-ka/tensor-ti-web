@@ -13,10 +13,10 @@ export const site = {
   representante: {
     nombre: "Luciano Flores Rojas",
     cargo: "Representante",
-    titulo: "Analista Programador (INACAP)",
-    formacion: "Estudiante de Ingeniería en Informática",
+    titulo: "Analista Programador",
+    formacion: "Ingeniero en Informática",
     experiencia: [
-      "Soporte informático en una municipalidad: atención a usuarios, equipos y red en terreno.",
+      "Soporte informático en sector público: atención a usuarios, equipos y red en terreno.",
       "Desarrollo de aplicaciones móviles y web, desde el diseño hasta la publicación en tiendas.",
     ],
   },
@@ -28,9 +28,9 @@ export const site = {
   // Horario de atención. `texto` se muestra en el sitio; `dias`, `abre` y `cierra`
   // van en los datos estructurados para Google (días en inglés, como pide schema.org).
   horario: {
-    texto: "Lunes a viernes, de 9:00 a 18:00",
+    texto: "Lunes a viernes, de 8:00 a 18:00",
     dias: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-    abre: "09:00",
+    abre: "08:00",
     cierra: "18:00",
   },
 
@@ -41,6 +41,9 @@ export const site = {
     terreno: "En terreno en la Región de Tarapacá: Iquique, Alto Hospicio, Pozo Almonte y el resto de las comunas de la región.",
     remoto: "A distancia en todo Chile: desarrollo de software, hosting y soporte remoto.",
   },
+
+  // Portal interno (cotizador). El sitio solo enlaza; el inicio de sesión lo maneja el portal.
+  portalUrl: "https://portal.tensorti.cl",
 
   // Imagen para compartir el sitio (WhatsApp, redes, etc.). 1200x630.
   // Se genera con: node scripts/generar-og.mjs

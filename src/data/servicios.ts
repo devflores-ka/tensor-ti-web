@@ -146,7 +146,7 @@ export const servicios: Servicio[] = [
       },
     ],
     aparte: [
-      "Publicación en Google Play y App Store: las cuentas de desarrollador quedan a nombre del cliente y su costo es aparte.",
+      "Publicación en Google Play y App Store: ofrecemos 2 modalidades, en la primera las aplicaciones desarrolladas son publicadas bajo nuestro dominio y nosotros nos hacemos cargo del mantenimiento y se factura de manera mensual; en la segunda modalidad las cuentas de desarrollador quedan a nombre del cliente y su valor es fijo.",
       "Hosting, dominios, licencias y servicios de terceros (por ejemplo, APIs de IA): se cotizan según el caso.",
       "Proyectos sin alcance definido: partimos con una etapa de levantamiento, que se cotiza por separado.",
     ],

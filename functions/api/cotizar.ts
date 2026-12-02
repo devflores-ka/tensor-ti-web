@@ -1,9 +1,11 @@
 // Cloudflare Pages Function: POST /api/cotizar
 //
 // Recibe el formulario de /cotizar, lo valida (mismas reglas que el navegador),
-// verifica Cloudflare Turnstile y envía la solicitud por correo con SMTP2GO,
-// con dos adjuntos: el JSON para importar en el cotizador local y el archivo
-// que haya subido el cliente (opcional).
+// verifica Cloudflare Turnstile y entrega la solicitud por dos vías:
+//   1. Al portal (https://portal.tensorti.cl/api/solicitudes), firmada con HMAC.
+//      Si el portal falla o no responde en 10 s, solo se registra en el log.
+//   2. Por correo con SMTP2GO (respaldo), con el JSON y el archivo que haya
+//      subido el cliente (opcional) como adjuntos.
 //
 // VARIABLES (Cloudflare → Workers y Pages → tensor-ti-web → Configuración →
 // Variables y secretos). Para probar en local, en el archivo .dev.vars:
@@ -12,6 +14,10 @@
 //   CORREO_DESTINO        opcional, por defecto contacto@tensorti.cl
 //   CORREO_REMITENTE      opcional, por defecto "Sitio web Tensor TI <web@tensorti.cl>"
 //                         (el dominio debe estar verificado en SMTP2GO)
+//   SOLICITUDES_SECRETO   (secreto) clave compartida con el portal para firmar las
+//                         solicitudes. Sin ella, no se envía al portal (solo correo).
+//   PORTAL_SOLICITUDES_URL opcional, por defecto https://portal.tensorti.cl/api/solicitudes
+//                         (sirve para apuntar a un portal de prueba en local)
 //   MODO_PRUEBA           solo en local: "1" no envía el correo, lo muestra en consola
 //
 // BINDING OPCIONAL (Configuración → Enlaces → KV namespace):
@@ -41,6 +47,8 @@ interface Env {
   CORREO_DESTINO?: string;
   CORREO_REMITENTE?: string;
   MODO_PRUEBA?: string;
+  SOLICITUDES_SECRETO?: string;
+  PORTAL_SOLICITUDES_URL?: string;
   SOLICITUDES?: KV;
 }
 
@@ -48,6 +56,8 @@ type Contexto = { request: Request; env: Env };
 
 const DESTINO = "contacto@tensorti.cl";
 const REMITENTE = "Sitio web Tensor TI <web@tensorti.cl>";
+const PORTAL_SOLICITUDES = "https://portal.tensorti.cl/api/solicitudes";
+const PORTAL_TIMEOUT_MS = 10_000;
 // Margen para los campos de texto y la codificación multipart, además del adjunto.
 const MAX_CUERPO = ADJUNTO_MAX_BYTES + 256 * 1024;
 
@@ -141,7 +151,10 @@ async function procesar(request: Request, env: Env): Promise<string> {
     }
   }
 
-  await enviarCorreo(env, {
+  // Portal y correo en paralelo. El envío al portal nunca lanza error: si falla,
+  // queda en el log y el correo sirve de respaldo.
+  const alPortal = enviarAlPortal(env, datos);
+  const correo = enviarCorreo(env, {
     asunto: `Solicitud de cotización ${folio}: ${nombreServicio(campos.servicio)} · ${campos.organizacion}`,
     responderA: campos.email,
     texto: cuerpoTexto(campos, folio, adjunto?.nombre),
@@ -151,6 +164,8 @@ async function procesar(request: Request, env: Env): Promise<string> {
       ...(adjunto ? [{ filename: adjunto.nombre, fileblob: adjunto.base64, mimetype: adjunto.tipo }] : []),
     ],
   });
+  const [, resultadoCorreo] = await Promise.allSettled([alPortal, correo]);
+  if (resultadoCorreo.status === "rejected") throw resultadoCorreo.reason;
 
   return folio;
 }
@@ -182,6 +197,72 @@ async function verificarTurnstile(token: FormDataEntryValue | null, request: Req
     console.warn("Turnstile rechazó el envío:", resultado["error-codes"]);
     throw falla("verificacion", "No pudimos verificar el envío. Recarga la página e inténtalo de nuevo.", 400);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Portal (https://portal.tensorti.cl)
+// ---------------------------------------------------------------------------
+
+/**
+ * Envía el JSON tensorti.solicitud v1 al portal, firmado:
+ *   X-Tensor-Timestamp: segundos Unix
+ *   X-Tensor-Firma:     "sha256=" + HMAC-SHA256 en hex de "<timestamp>.<cuerpo>"
+ * El cuerpo firmado es exactamente el string que se envía. Usa Web Crypto
+ * (crypto.subtle), que Cloudflare trae sin activar compatibilidad con Node.
+ * Reintentar el mismo folio es seguro: el portal responde 200 y no lo duplica.
+ * Nunca lanza error: cualquier falla queda en el log.
+ */
+async function enviarAlPortal(env: Env, solicitud: { folio: string }): Promise<void> {
+  const folio = solicitud.folio;
+  if (!env.SOLICITUDES_SECRETO) {
+    console.warn(`Portal: falta SOLICITUDES_SECRETO, ${folio} no se envió (solo correo).`);
+    return;
+  }
+  const url = env.PORTAL_SOLICITUDES_URL || PORTAL_SOLICITUDES;
+  try {
+    const cuerpo = JSON.stringify(solicitud);
+    const ts = Math.floor(Date.now() / 1000).toString();
+    const firma = "sha256=" + (await hmacHex(env.SOLICITUDES_SECRETO, `${ts}.${cuerpo}`));
+
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Tensor-Timestamp": ts, "X-Tensor-Firma": firma },
+      body: cuerpo,
+      signal: AbortSignal.timeout(PORTAL_TIMEOUT_MS),
+    });
+
+    if (r.status === 201) console.log(`Portal: ${folio} creada.`);
+    else if (r.status === 200) console.log(`Portal: ${folio} ya existía, no se duplicó.`);
+    else {
+      const detalle = (await r.text().catch(() => "")).slice(0, 500);
+      const motivo =
+        r.status === 401 ? "firma inválida o reloj desfasado"
+        : r.status === 422 ? "el JSON no tiene el formato esperado"
+        : "respuesta inesperada";
+      console.error(`Portal: ${folio} rechazada (${r.status}, ${motivo}). ${detalle}`);
+    }
+  } catch (e) {
+    const porTiempo = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
+    console.error(
+      porTiempo
+        ? `Portal: ${folio} sin respuesta en ${PORTAL_TIMEOUT_MS / 1000} s.`
+        : `Portal: no se pudo enviar ${folio}:`,
+      porTiempo ? "" : e,
+    );
+  }
+}
+
+async function hmacHex(secreto: string, mensaje: string): Promise<string> {
+  const codificador = new TextEncoder();
+  const clave = await crypto.subtle.importKey(
+    "raw",
+    codificador.encode(secreto),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const firma = await crypto.subtle.sign("HMAC", clave, codificador.encode(mensaje));
+  return Array.from(new Uint8Array(firma), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 // ---------------------------------------------------------------------------
