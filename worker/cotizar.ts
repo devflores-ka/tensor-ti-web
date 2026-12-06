@@ -13,7 +13,7 @@
 //   TURNSTILE_SECRET_KEY  (secreto) clave secreta del widget de Turnstile
 //   SMTP2GO_API_KEY       (secreto) API key de SMTP2GO con permiso "Emails"
 //   CORREO_DESTINO        opcional, por defecto contacto@tensorti.cl
-//   CORREO_REMITENTE      opcional, por defecto "Sitio web Tensor TI <web@tensorti.cl>"
+//   CORREO_REMITENTE      opcional, por defecto "Sitio web Tensor TI <no-responder@tensorti.cl>"
 //                         (el dominio debe estar verificado en SMTP2GO)
 //   SOLICITUDES_SECRETO   (secreto) clave compartida con el portal para firmar las
 //                         solicitudes. Sin ella, no se envía al portal (solo correo).
@@ -57,7 +57,7 @@ export type { Env };
 type Contexto = { request: Request; env: Env };
 
 const DESTINO = "contacto@tensorti.cl";
-const REMITENTE = "Sitio web Tensor TI <web@tensorti.cl>";
+const REMITENTE = "Sitio web Tensor TI <no-responder@tensorti.cl>";
 const PORTAL_SOLICITUDES = "https://portal.tensorti.cl/api/solicitudes";
 const PORTAL_TIMEOUT_MS = 10_000;
 // Margen para los campos de texto y la codificación multipart, además del adjunto.
