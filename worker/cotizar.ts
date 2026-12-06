@@ -1,4 +1,4 @@
-// Cloudflare Pages Function: POST /api/cotizar
+// POST /api/cotizar (lo llama worker/index.ts)
 //
 // Recibe el formulario de /cotizar, lo valida (mismas reglas que el navegador),
 // verifica Cloudflare Turnstile y entrega la solicitud por dos vías:
@@ -8,7 +8,8 @@
 //      subido el cliente (opcional) como adjuntos.
 //
 // VARIABLES (Cloudflare → Workers y Pages → tensor-ti-web → Configuración →
-// Variables y secretos). Para probar en local, en el archivo .dev.vars:
+// Variables y secretos, o `npx wrangler secret put NOMBRE`). Para probar en
+// local, en el archivo .dev.vars:
 //   TURNSTILE_SECRET_KEY  (secreto) clave secreta del widget de Turnstile
 //   SMTP2GO_API_KEY       (secreto) API key de SMTP2GO con permiso "Emails"
 //   CORREO_DESTINO        opcional, por defecto contacto@tensorti.cl
@@ -20,7 +21,7 @@
 //                         (sirve para apuntar a un portal de prueba en local)
 //   MODO_PRUEBA           solo en local: "1" no envía el correo, lo muestra en consola
 //
-// BINDING OPCIONAL (Configuración → Enlaces → KV namespace):
+// BINDING OPCIONAL (KV namespace, se declara en wrangler.jsonc):
 //   SOLICITUDES           si existe, guarda también el JSON de cada solicitud
 //                         (clave = folio). Si no existe, el JSON llega solo por correo.
 
@@ -35,7 +36,7 @@ import {
   textoPlazo,
   validar,
   type Campos,
-} from "../../src/lib/solicitud";
+} from "../src/lib/solicitud";
 
 interface KV {
   put(key: string, value: string, options?: { metadata?: unknown }): Promise<void>;
@@ -52,6 +53,7 @@ interface Env {
   SOLICITUDES?: KV;
 }
 
+export type { Env };
 type Contexto = { request: Request; env: Env };
 
 const DESTINO = "contacto@tensorti.cl";

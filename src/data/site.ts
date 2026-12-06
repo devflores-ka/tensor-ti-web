@@ -64,7 +64,7 @@ export const site = {
   // TURNSTILE_SECRET_KEY en Cloudflare Pages. Vacío = en desarrollo se usa la
   // clave de prueba de Cloudflare; en producción el formulario avisa que no está
   // disponible.
-  turnstileSiteKey: "",
+  turnstileSiteKey: "0x4AAAAAAGiMgFCv8_ZUczMe",
 
   // Código de verificación de Google Search Console (método "etiqueta HTML").
   // Solo el valor de content="...". Vacío = no se agrega la etiqueta.

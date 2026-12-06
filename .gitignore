@@ -16,7 +16,7 @@ pnpm-debug.log*
 # environment variables
 .env
 .env.production
-# variables locales de Cloudflare Pages Functions (wrangler)
+# variables locales del Worker (wrangler dev)
 .dev.vars
 .wrangler/
 

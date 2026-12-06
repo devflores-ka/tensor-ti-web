@@ -1,7 +1,7 @@
 // Solicitud de cotización de /cotizar.
 //
-// Este módulo lo usan el formulario (validación en el navegador) y la Pages
-// Function functions/api/cotizar.ts (validación en el servidor y armado del JSON),
+// Este módulo lo usan el formulario (validación en el navegador) y el Worker
+// worker/cotizar.ts (validación en el servidor y armado del JSON),
 // para que ambos lados apliquen exactamente las mismas reglas.
 // No debe importar nada específico de Astro ni del navegador.
 

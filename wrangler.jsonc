@@ -1,0 +1,19 @@
+// Configuración del Worker que publica tensorti.cl (Cloudflare Workers Builds
+// ejecuta `npm run build` y luego `npx wrangler deploy` en cada push a main).
+//
+// Variables y secretos (no van aquí): Cloudflare → Workers y Pages →
+// tensor-ti-web → Configuración → Variables y secretos. Ver worker/cotizar.ts.
+{
+  "name": "tensor-ti-web",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-23",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // Solo /api/* pasa por el Worker; el resto se sirve como archivo estático.
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true }
+}
